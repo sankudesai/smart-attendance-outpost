@@ -31,10 +31,26 @@ git commit -m "Initialize project with Outpost theme and Smart Attendance featur
 6. Click **Create repository**.
 
 ### 5. Connect Local Repository to GitHub
-Run these commands to connect and push to your specific repository:
+Run these commands to connect and push to your new repository:
 ```bash
 git branch -M main
-git remote add origin https://github.com/sankudesai/finalyear.git
+git remote add origin https://github.com/sankudesai/smart-attendance-outpost.git
+git push -u origin main
+```
+
+### Troubleshooting: Push Rejected (Unrelated Histories)
+If you see an error like `[rejected] main -> main (non-fast-forward)`, it means GitHub has files that you don't have locally.
+
+**Option A: The Simple Way (Overwrite GitHub history)**
+If you just created the repository and don't care about the initial README/License on GitHub, run this to force your local code up:
+```bash
+git push -u origin main --force
+```
+
+**Option B: The Safe Way (Merge GitHub files)**
+If you want to keep the files already on GitHub:
+```bash
+git pull origin main --allow-unrelated-histories
 git push -u origin main
 ```
 
