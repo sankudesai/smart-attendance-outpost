@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container-fluid px-5 py-5">
+    <div class="row align-items-end mb-5" data-aos="fade-up">
+        <div class="col-md-12">
+            <span class="text-small-caps">Dashboard</span>
+            <h1 class="display-3">Overview</h1>
+        </div>
+    </div>
+
+    <div class="row g-5">
+        <!-- Generate QR -->
+        <div class="col-md-4" data-aos="fade-up" data-aos-delay="100">
+            <div class="dashboard-card">
+                <span class="text-secondary small text-uppercase letter-spacing-2 mb-3 d-block">Action</span>
+                <h3>Generate QR</h3>
+                <p class="text-muted mb-4">Initialize a new attendance session.</p>
+                <a href="{{ url_for('generate_qr') }}" class="btn btn-outline-light w-100">Initialize</a>
+            </div>
+        </div>
+
+        <!-- Today's Attendance -->
+        <div class="col-md-4" data-aos="fade-up" data-aos-delay="200">
+            <div class="dashboard-card">
+                <span class="text-secondary small text-uppercase letter-spacing-2 mb-3 d-block">Monitoring</span>
+                <h3>Live View</h3>
+                <p class="text-muted mb-4">Check status of current session.</p>
+                <a href="{{ url_for('teacher_today') }}" class="btn btn-outline-light w-100">View Data</a>
+            </div>
+        </div>
+
+        <!-- Analytics -->
+        <div class="col-md-4" data-aos="fade-up" data-aos-delay="300">
+            <div class="dashboard-card">
+                <span class="text-secondary small text-uppercase letter-spacing-2 mb-3 d-block">Insights</span>
+                <h3>Analytics</h3>
+                <p class="text-muted mb-4">Deep dive into attendance trends.</p>
+                <a href="{{ url_for('teacher_analytics') }}" class="btn btn-outline-light w-100">Explore</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-12">
+        <div class="card shadow-sm">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                <h5 class="mb-0 fw-bold">Recent Activities</h5>
+                <button class="btn btn-sm btn-light">View All</button>
+            </div>
+            <div class="card-body p-0">
+                <div class="list-group list-group-flush">
+                    <div class="list-group-item p-3">
+                        <a href="{{ url_for('teacher_notify') }}" class="btn btn-outline-primary w-100">
+                            <i class="bi bi-bell me-1"></i> Post New Notification
+                        </a>
+                    </div>
+                    <!-- Add dynamic items later -->
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

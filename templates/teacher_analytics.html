@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-12">
+        <h2 class="fw-bold">Attendance Analytics</h2>
+        <a href="{{ url_for('teacher_dashboard') }}" class="btn btn-outline-secondary btn-sm mb-3">Back to Dashboard</a>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-md-8">
+        <div class="card shadow-sm border-0 h-100">
+            <div class="card-header bg-white">
+                <h5 class="fw-bold mb-0">Attendance by Subject</h5>
+            </div>
+            <div class="card-body">
+                <canvas id="subjectChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-4">
+        <div class="card shadow-sm border-0 h-100">
+            <div class="card-header bg-white">
+                <h5 class="fw-bold mb-0">Quick Stats</h5>
+            </div>
+            <div class="card-body">
+                <div class="mb-4 text-center">
+                    <h1 class="display-4 fw-bold text-primary">{{ subject_counts|sum }}</h1>
+                    <p class="text-muted">Total Attendances Marked</p>
+                </div>
+                <hr>
+                <div class="text-center">
+                    <p class="text-muted small">More insights coming soon...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    const ctx = document.getElementById('subjectChart').getContext('2d');
+    const subjectChart = new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: JSON.parse('{{ subjects | tojson | safe }}'),
+            datasets: [{
+                label: '# of Students Present',
+                data: JSON.parse('{{ subject_counts | tojson | safe }}'),
+                backgroundColor: [
+                    'rgba(67, 97, 238, 0.6)',
+                    'rgba(63, 55, 201, 0.6)',
+                    'rgba(76, 201, 240, 0.6)',
+                    'rgba(247, 37, 133, 0.6)'
+                ],
+                borderColor: [
+                    'rgba(67, 97, 238, 1)',
+                    'rgba(63, 55, 201, 1)',
+                    'rgba(76, 201, 240, 1)',
+                    'rgba(247, 37, 133, 1)'
+                ],
+                borderWidth: 1
+            }]
+        },
+        options: {
+            responsive: true,
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        stepSize: 1
+                    }
+                }
+            }
+        }
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-12">
+        <div class="d-flex justify-content-between align-items-center">
+            <h2 class="fw-bold mb-0">Attendance History</h2>
+            <a href="{{ url_for('student_dashboard') }}" class="btn btn-outline-secondary btn-sm">
+                <i class="bi bi-arrow-left me-1"></i> Back
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="card shadow-sm border-0">
+    <div class="card-body p-0">
+        {% if history %}
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="bg-light">
+                    <tr>
+                        <th class="ps-4 text-muted text-uppercase small fw-bold" style="width: 25%;">Date</th>
+                        <th class="text-muted text-uppercase small fw-bold" style="width: 35%;">Subject</th>
+                        <th class="text-muted text-uppercase small fw-bold" style="width: 20%;">Time</th>
+                        <th class="text-muted text-uppercase small fw-bold" style="width: 20%;">Status</th>
+                    </tr>
+                </thead>
+                <tbody class="border-top-0">
+                    {% for record in history %}
+                    <tr>
+                        <td class="ps-4 fw-medium">{{ record.date }}</td>
+                        <td class="text-primary fw-medium">{{ record.subject }}</td>
+                        <td class="text-muted">{{ record.scan_time }}</td>
+                        <td>
+                            <span class="badge bg-success bg-opacity-10 text-success rounded-pill px-3 py-2">
+                                <i class="bi bi-check-circle-fill me-1"></i> {{ record.status }}
+                            </span>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="text-center py-5">
+            <div class="text-muted mb-3">
+                <i class="bi bi-calendar-x display-4 text-light"></i>
+                <i class="bi bi-calendar-x fs-1 opacity-25"></i>
+            </div>
+            <h5 class="fw-bold">No Records Found</h5>
+            <p class="text-muted">You haven't marked any attendance yet.</p>
+        </div>
+        {% endif %}
+    </div>
+    {% if history %}
+    <div class="card-footer bg-white text-muted small text-end border-top-0 py-3 pe-4">
+        Showing {{ history|length }} record(s)
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

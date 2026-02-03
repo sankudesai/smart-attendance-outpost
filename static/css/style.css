@@ -1,0 +1,346 @@
+@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;500;600&family=Playfair+Display:ital,wght@0,400;0,600;1,400&display=swap');
+@import url('https://unpkg.com/aos@2.3.1/dist/aos.css');
+
+:root {
+    /* Outpost Agency Theme */
+    --bg-color: #050505;
+    /* Deep Black */
+    --text-color: #ffffff;
+    /* Pure White */
+    --accent-orange: #C66D45;
+    /* Burnt Orange */
+    --accent-mint: #B8F2D0;
+    /* Mint Green */
+    --font-main: 'Manrope', sans-serif;
+    --font-serif: 'Playfair Display', serif;
+}
+
+body {
+    font-family: var(--font-main);
+    background-color: var(--bg-color) !important;
+    color: var(--text-color) !important;
+    padding-top: 60px;
+    overflow-x: hidden;
+}
+
+/* Force Bootstrap Overrides - Dark */
+.bg-white,
+.bg-light {
+    background-color: #050505 !important;
+    color: #fff !important;
+}
+
+.text-muted {
+    color: rgba(255, 255, 255, 0.6) !important;
+}
+
+.text-secondary {
+    color: rgba(255, 255, 255, 0.7) !important;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+    color: #fff;
+    font-weight: 400;
+}
+
+/* Outpost Header */
+.outpost-header {
+    padding: 2rem 3rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    position: fixed;
+    top: 0;
+    width: 100%;
+    z-index: 1000;
+    background: transparent;
+    /* Transparent header */
+}
+
+.brand-logo {
+    font-family: var(--font-serif);
+    color: var(--accent-orange) !important;
+    font-size: 1.8rem;
+    font-style: italic;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.pill-nav {
+    background: rgba(255, 255, 255, 0.1);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 50px;
+    padding: 0.5rem 0.5rem;
+    display: flex;
+    gap: 0.5rem;
+}
+
+.pill-item {
+    padding: 0.5rem 1.5rem;
+    border-radius: 50px;
+    color: #aaa;
+    font-size: 0.85rem;
+    text-decoration: none;
+    transition: all 0.3s;
+}
+
+.pill-item.active {
+    background: #fff;
+    color: #000;
+    font-weight: 600;
+}
+
+.menu-link {
+    color: #ffffff;
+    text-decoration: none;
+    font-size: 1.1rem;
+    font-family: var(--font-main);
+}
+
+/* Floating Actions */
+.floating-actions {
+    position: fixed;
+    bottom: 2rem;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 1rem;
+    z-index: 1000;
+}
+
+.btn-w {
+    background: #1a1a1a;
+    color: #fff;
+    width: 50px;
+    height: 50px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 12px;
+    font-weight: bold;
+    font-size: 1.2rem;
+}
+
+.btn-mint {
+    background: var(--accent-mint);
+    color: #000;
+    padding: 0 2rem;
+    height: 50px;
+    display: flex;
+    align-items: center;
+    border-radius: 12px;
+    font-weight: 600;
+    text-decoration: none;
+    transition: transform 0.2s;
+}
+
+.btn-mint:hover {
+    transform: scale(1.05);
+    background: #fff;
+}
+
+/* Login Form Styles - Integrated into Dark Theme */
+.form-control {
+    background: transparent !important;
+    border: 1px solid rgba(255, 255, 255, 0.2) !important;
+    color: #fff !important;
+    border-radius: 8px !important;
+    padding: 1rem !important;
+}
+
+.form-control:focus {
+    border-color: var(--accent-orange) !important;
+    box-shadow: none !important;
+}
+
+.btn-login {
+    background: #fff;
+    color: #000;
+    border-radius: 50px;
+    padding: 1rem 3rem;
+    width: 100%;
+    font-weight: 600;
+    margin-top: 1rem;
+    transition: all 0.3s;
+}
+
+.btn-login:hover {
+    background: var(--accent-mint);
+}
+
+/* Banner Section */
+.banner-section {
+    position: relative;
+    height: 400px;
+    overflow: hidden;
+    margin-top: 4rem;
+}
+
+.banner-overlay {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    background: linear-gradient(to top, rgba(0, 0, 0, 0.8), transparent);
+    padding: 2rem;
+    display: flex;
+    align-items: flex-end;
+    height: 100%;
+}
+
+/* Buttons */
+.btn {
+    border-radius: 0;
+    padding: 12px 30px;
+    font-size: 0.9rem;
+    font-weight: 500;
+    transition: all 0.3s;
+}
+
+.btn-primary {
+    background: #000;
+    border: 1px solid #000;
+    color: #fff;
+    box-shadow: none;
+}
+
+.btn-primary:hover {
+    background: #333;
+    border-color: #333;
+    transform: translateY(-2px);
+    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+}
+
+/* Split Layout - Reference Match */
+.split-container {
+    padding: 2rem 5rem;
+    /* Reduced top padding */
+    min-height: 85vh;
+    display: flex;
+    align-items: center;
+}
+
+.text-col {
+    padding-right: 2rem;
+    z-index: 10;
+}
+
+.img-col {
+    position: relative;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.img-col img {
+    max-width: 60%;
+    /* Significantly Smaller */
+    height: auto;
+    object-fit: contain;
+    border-radius: 12px;
+    box-shadow: 0 20px 40px -10px rgba(0, 0, 0, 0.1);
+    transform: rotate(-2deg);
+    animation: float 6s ease-in-out infinite;
+}
+
+@keyframes float {
+    0% {
+        transform: translateY(0px) rotate(-2deg);
+    }
+
+    50% {
+        transform: translateY(-15px) rotate(-1deg);
+    }
+
+    100% {
+        transform: translateY(0px) rotate(-2deg);
+    }
+}
+
+/* Dashboard Animations */
+.dashboard-card {
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    padding: 2rem;
+    height: 100%;
+    transition: all 0.4s cubic-bezier(0.165, 0.84, 0.44, 1);
+    position: relative;
+    overflow: hidden;
+    border-radius: 12px;
+    /* Smooth corners for Outpost Theme */
+}
+
+.dashboard-card:hover {
+    transform: translateY(-10px);
+    background: rgba(255, 255, 255, 0.06);
+    border-color: var(--accent-orange);
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+}
+
+.dashboard-card h3 {
+    font-family: var(--font-serif);
+    margin-bottom: 1rem;
+    transition: color 0.3s;
+    color: #fff;
+}
+
+.dashboard-card:hover h3 {
+    color: var(--accent-mint);
+}
+
+.dashboard-card .text-secondary {
+    color: var(--accent-orange) !important;
+}
+
+/* Minimal Cards - White Theme */
+.card {
+    border: 1px solid #f0f0f0 !important;
+    border-radius: 8px !important;
+    background-color: #fff !important;
+    color: #000 !important;
+    transition: transform 0.3s ease;
+    padding-top: 0;
+    margin-bottom: 0;
+    box-shadow: none;
+}
+
+.card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.05) !important;
+}
+
+/* Marquee Footer - Crazy Style Restored */
+.marquee-container {
+    overflow: hidden;
+    white-space: nowrap;
+    background: #000;
+    color: #fff !important;
+    padding: 1.5rem 0;
+    margin-top: 0;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    position: fixed;
+    /* Keep it fixed at bottom if desired, or static */
+    bottom: 0;
+    width: 100%;
+    z-index: 999;
+}
+
+.marquee-content {
+    display: inline-block;
+    padding-left: 100%;
+    animation: marquee 15s linear infinite;
+    /* Faster */
+    font-size: 2.5rem;
+    /* Bigger */
+    font-weight: 800;
+    /* Bolder */
+    text-transform: uppercase;
+    letter-spacing: 2px;
+}

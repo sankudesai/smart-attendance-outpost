@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-12">
+        <h2 class="fw-bold">My Attendance Analytics</h2>
+        <a href="{{ url_for('student_dashboard') }}" class="btn btn-outline-secondary btn-sm mb-3">Back to Dashboard</a>
+    </div>
+</div>
+
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="card shadow-md border-0">
+            <div class="card-header bg-white text-center">
+                <h5 class="fw-bold mb-0">Attendance Distribution</h5>
+            </div>
+            <div class="card-body">
+                {% if subjects %}
+                <canvas id="studentChart"></canvas>
+                {% else %}
+                <p class="text-center text-muted my-5">No attendance data available to visualize.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+{% if subjects %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    const ctx = document.getElementById('studentChart').getContext('2d');
+    const studentChart = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+            labels: JSON.parse('{{ subjects | tojson | safe }}'),
+            datasets: [{
+                data: JSON.parse('{{ counts | tojson | safe }}'),
+                backgroundColor: [
+                    'rgba(67, 97, 238, 0.8)',
+                    'rgba(76, 201, 240, 0.8)',
+                    'rgba(247, 37, 133, 0.8)',
+                    'rgba(63, 55, 201, 0.8)',
+                    'rgba(255, 209, 102, 0.8)'
+                ],
+                borderWidth: 0
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: {
+                    position: 'bottom',
+                }
+            }
+        }
+    });
+</script>
+{% endif %}
+{% endblock %}

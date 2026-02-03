@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container-fluid p-0" style="height: calc(100vh - 60px); overflow: hidden;">
+    <div class="row h-100 g-0">
+        <!-- Left: Visual (Tech/Classroom) -->
+        <div class="col-lg-7 h-100 position-relative">
+            <img src="https://images.unsplash.com/photo-1531403009284-440f080d1e12?q=80&w=2670&auto=format&fit=crop"
+                class="w-100 h-100 object-fit-cover" alt="Smart Attendance Visual" style="opacity: 0.8;">
+            <!-- Slight dim for text readability -->
+
+            <!-- Overlay Text on Image -->
+            <div class="position-absolute top-50 start-50 translate-middle text-start text-white p-5"
+                style="width: 80%;">
+                <h1 class="display-3 fw-light mb-4 text-white">Next-Gen<br>Classroom Access.</h1>
+                <div class="d-flex align-items-center bg-white rounded-pill p-1 pe-4 d-inline-flex"
+                    style="color: #000;">
+                    <span class="badge bg-dark text-white rounded-pill px-3 py-2 me-3">Live</span>
+
+                </div>
+            </div>
+        </div>
+
+        <!-- Right: Login Interaction (Dark Void) -->
+        <div class="col-lg-5 h-100 d-flex align-items-center justify-content-center bg-black">
+            <div class="p-5 w-100" style="max-width: 450px;">
+                <span class="text-secondary small text-uppercase letter-spacing-2 mb-3 d-block">System Access</span>
+                <h2 class="display-5 text-white mb-5 font-serif fst-italic">Welcome back.</h2>
+
+                <form action="{{ url_for('login') }}" method="POST">
+                    <div class="mb-4">
+                        <label style="color: #ffffff" class="text-muted small mb-2">Username or ID</label>
+                        <input type="text" class="form-control form-control-lg" name="username" required>
+                    </div>
+
+                    <div class="mb-5">
+                        <label class="text-muted small mb-2">Access Key</label>
+                        <input type="password" style="color: #ffffff" class="form-control form-control-lg"
+                            name="password" required>
+                    </div>
+
+                    <button type="submit" class="btn-login">
+                        Enter Portal <i class="bi bi-arrow-right ms-2"></i>
+                    </button>
+
+                    <div class="text-center mt-4">
+                        <a href="#" class="text-secondary small text-decoration-none">Need help? Contact Admin</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,186 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <!-- Secure Mode Entry Screen -->
+    <div class="col-md-6 text-center" id="introScreen" data-aos="fade-up">
+        <div class="card shadow-lg border-0 bg-white p-5 rounded-4">
+            <i class="bi bi-shield-lock-fill text-primary display-1 mb-4"></i>
+            <h2 class="fw-bold mb-3">Secure Attendance Mode</h2>
+            <p class="text-muted mb-4 lead">
+                To mark your attendance, you must enter <strong>Secure Fullscreen Mode</strong>.
+            </p>
+            <div class="alert alert-warning text-start small mb-4">
+                <i class="bi bi-exclamation-triangle-fill me-2"></i> <strong>WARNING:</strong>
+                <ul class="mb-0 mt-2">
+                    <li>Do not exit Fullscreen.</li>
+                    <li>Do not switch tabs or minimize.</li>
+                    <li>Do not press Back.</li>
+                </ul>
+                <div class="mt-2 fw-bold text-danger">Doing so will automatically mark you ABSENT.</div>
+            </div>
+
+            <button onclick="startSecureMode()" class="btn btn-primary btn-lg rounded-pill px-5 shadow-sm">
+                <i class="bi bi-box-arrow-in-right me-2"></i> Start Secure Scan
+            </button>
+        </div>
+    </div>
+
+    <!-- Scanner Screen (Hidden Initially) -->
+    <div class="col-md-6 col-lg-5 d-none" id="scannerScreen">
+        <div class="text-center mb-4">
+            <h2 class="fw-bold text-white text-shadow">Scan Now</h2>
+            <div class="badge bg-danger fs-5 animate-pulse" id="secureTimer">
+                Recording...
+            </div>
+        </div>
+
+        <div class="card shadow-lg border-0 overflow-hidden rounded-4">
+            <div class="card-body p-0 position-relative bg-black">
+                <div id="reader" style="width: 100%; min-height: 350px;"></div>
+            </div>
+            <div class="card-footer bg-white p-3">
+                <div id="result">
+                    <div class="alert alert-light border text-center mb-0">
+                        <i class="bi bi-qr-code me-2"></i> Keep window in focus!
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Violation Modal -->
+<div class="modal fade" id="violationModal" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg">
+            <div class="modal-body text-center p-5">
+                <i class="bi bi-x-octagon-fill text-danger display-1 mb-3"></i>
+                <h2 class="fw-bold text-danger mb-3">ACCESS REVOKED</h2>
+                <p class="lead text-muted mb-4">
+                    You attempted to exit Secure Mode or switch tabs.
+                </p>
+                <div class="alert alert-danger fw-bold">
+                    You have been marked ABSENT.
+                </div>
+                <a href="{{ url_for('student_dashboard') }}" class="btn btn-outline-danger px-4 rounded-pill">
+                    Return to Dashboard
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .text-shadow {
+        text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
+    }
+</style>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+<script>
+    let html5QrcodeScanner;
+    let isSecure = false;
+    let hasViolation = false;
+    let scanSuccessful = false;
+
+    function startSecureMode() {
+        // 1. Request Fullscreen
+        const elem = document.documentElement;
+        if (elem.requestFullscreen) {
+            elem.requestFullscreen().catch(err => {
+                alert(`Error attempting to enable full-screen mode: ${err.message} (${err.name})`);
+            });
+        }
+
+        // 2. Switch UI
+        document.getElementById('introScreen').classList.add('d-none');
+        document.getElementById('scannerScreen').classList.remove('d-none');
+
+        // 3. Init Scanner
+        initScanner();
+
+        // 4. Arm Security Triggers
+        setTimeout(() => {
+            isSecure = true;
+            window.addEventListener('blur', triggerViolation);
+            document.addEventListener('visibilitychange', () => {
+                if (document.hidden) triggerViolation();
+            });
+            document.addEventListener('fullscreenchange', () => {
+                if (!document.fullscreenElement && !scanSuccessful) triggerViolation();
+            });
+        }, 1000); // Small grace period
+    }
+
+    function triggerViolation() {
+        if (!isSecure || hasViolation || scanSuccessful) return;
+
+        hasViolation = true;
+        isSecure = false;
+
+        // Stop Scanner
+        if (html5QrcodeScanner) {
+            html5QrcodeScanner.clear();
+        }
+
+        // report violation
+        fetch("{{ url_for('mark_violation') }}", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ reason: "Exited Fullscreen/Switched Tab" })
+        });
+
+        // Show Modal
+        const modal = new bootstrap.Modal(document.getElementById('violationModal'));
+        modal.show();
+    }
+
+    function initScanner() {
+        function onScanSuccess(decodedText, decodedResult) {
+            if (hasViolation) return;
+            scanSuccessful = true;
+            isSecure = false; // Disable triggers
+
+            html5QrcodeScanner.clear();
+            const resultDiv = document.getElementById('result');
+            resultDiv.innerHTML = `
+                <div class="alert alert-info border-0 shadow-sm d-flex align-items-center justify-content-center">
+                    <div class="spinner-border spinner-border-sm me-2" role="status"></div>
+                    Validating...
+                </div>`;
+
+            fetch("{{ url_for('mark_attendance') }}", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ session_id: decodedText })
+            })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        resultDiv.innerHTML = `
+                        <div class="alert alert-success border-0 shadow-sm">
+                            <i class="bi bi-check-circle-fill me-2"></i> ${data.message}
+                        </div>`;
+                        setTimeout(() => {
+                            window.location.href = "{{ url_for('student_dashboard') }}";
+                        }, 2000);
+                    } else {
+                        resultDiv.innerHTML = `
+                        <div class="alert alert-danger border-0 shadow-sm">
+                            <i class="bi bi-exclamation-triangle-fill me-2"></i> ${data.message}
+                        </div>`;
+                    }
+                });
+        }
+
+        html5QrcodeScanner = new Html5QrcodeScanner(
+            "reader",
+            { fps: 10, qrbox: { width: 250, height: 250 } },
+            false);
+        html5QrcodeScanner.render(onScanSuccess);
+    }
+</script>
+{% endblock %}

@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6" data-aos="zoom-in">
+        <div class="card shadow-lg border-0 rounded-4">
+            <div class="card-header bg-white text-center border-0 pt-4 pb-0">
+                <div class="bg-primary bg-opacity-10 text-primary rounded-circle d-inline-flex align-items-center justify-content-center mb-3 shadow-sm"
+                    style="width: 60px; height: 60px;">
+                    <i class="bi bi-qr-code-scan fs-3"></i>
+                </div>
+                <h3 class="fw-bold mb-1">Generate Class QR</h3>
+            </div>
+
+            <div class="card-body text-center p-4">
+                {% if qr_image %}
+                <div class="display-1 fw-bold text-primary mb-3" id="timer">--:--</div>
+                <div class="progress mb-4" style="height: 5px;">
+                    <div class="progress-bar progress-bar-striped progress-bar-animated bg-danger" role="progressbar"
+                        style="width: 100%" id="timerBar"></div>
+                </div>
+
+                <div class="p-3 bg-white rounded shadow-sm d-inline-block mb-4 border" id="qrContainer">
+                    <img src="data:image/png;base64,{{ qr_image }}" alt="QR Code" class="img-fluid"
+                        style="max-width: 300px;">
+                </div>
+
+                <p class="text-danger fw-bold animate-pulse">
+                    <i class="bi bi-exclamation-circle me-1"></i> Scan within {{ duration }} minutes!
+                </p>
+
+                <div class="d-grid gap-2">
+                    <a href="{{ url_for('teacher_dashboard') }}" class="btn btn-outline-secondary">
+                        <i class="bi bi-arrow-left me-1"></i> Finish & Back
+                    </a>
+                </div>
+
+                <script>
+                    let durationMins = {{ duration }};
+                    let timeLeft = durationMins * 60;
+
+                    const timerElement = document.getElementById('timer');
+                    const timerBar = document.getElementById('timerBar');
+                    const qrContainer = document.getElementById('qrContainer');
+                    const totalTime = timeLeft;
+
+                    const countdown = setInterval(() => {
+                        if (timeLeft <= 0) {
+                            clearInterval(countdown);
+                            timerElement.innerText = "EXPIRED";
+                            timerElement.classList.add('text-danger');
+                            qrContainer.style.opacity = '0.1'; // Blur/Hide QR
+                            qrContainer.innerHTML = '<div class="d-flex align-items-center justify-content-center h-100 text-danger fw-bold">QR EXPIRED</div>';
+                        } else {
+                            let minutes = Math.floor(timeLeft / 60);
+                            let seconds = timeLeft % 60;
+                            timerElement.innerText = `${minutes}:${seconds < 10 ? '0' : ''}${seconds}`;
+
+                            // Update progress bar
+                            let percentage = (timeLeft / totalTime) * 100;
+                            timerBar.style.width = percentage + "%";
+
+                            timeLeft--;
+                        }
+                    }, 1000);
+                </script>
+                {% else %}
+                <form method="POST" class="text-start">
+                    <div class="mb-4">
+                        <label for="subject" class="form-label">Subject Name</label>
+                        <div class="input-group">
+                            <span class="input-group-text bg-light border-end-0">
+                                <i class="bi bi-book text-muted"></i>
+                            </span>
+                            <input type="text" class="form-control border-start-0 ps-0" id="subject" name="subject"
+                                required placeholder="e.g. Database Management">
+                        </div>
+                    </div>
+                    <div class="mb-4">
+                        <label for="duration" class="form-label">Duration (minutes)</label>
+                        <div class="input-range">
+                            <input type="number" class="form-control" id="duration" name="duration" value="2" min="1"
+                                max="10" required>
+                            <div class="form-text">Students must scan within this time.</div>
+                        </div>
+                    </div>
+                    <div class="d-grid">
+                        <button type="submit" class="btn btn-primary btn-lg shadow-sm">
+                            <i class="bi bi-lightning-fill me-1"></i> Generate QR Code
+                        </button>
+                    </div>
+                </form>
+                <div class="mt-4 text-center">
+                    <a href="{{ url_for('teacher_dashboard') }}" class="text-muted text-decoration-none small">
+                        <i class="bi bi-arrow-left me-1"></i> Cancel
+                    </a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
