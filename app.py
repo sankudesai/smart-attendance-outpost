@@ -18,13 +18,7 @@ init_db()
 
 @app.route('/')
 def index():
-    if 'user' in session:
-        role = session['role']
-        if role == 'teacher':
-            return redirect(url_for('teacher_dashboard'))
-        elif role == 'student':
-            return redirect(url_for('student_dashboard'))
-    return redirect(url_for('login'))
+    return render_template('index.html')
 
 @app.route('/login', methods=['GET', 'POST'])
 def login():
