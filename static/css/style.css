@@ -26,8 +26,8 @@ body {
 /* Force Bootstrap Overrides - Dark */
 .bg-white,
 .bg-light {
-    background-color: #050505 !important;
-    color: #fff !important;
+    background-color: var(--bg-color) !important;
+    color: var(--text-color) !important;
 }
 
 .text-muted {
@@ -147,16 +147,36 @@ h6 {
 
 /* Login Form Styles - Integrated into Dark Theme */
 .form-control {
-    background: transparent !important;
+    background: rgba(255, 255, 255, 0.05) !important;
     border: 1px solid rgba(255, 255, 255, 0.2) !important;
     color: #fff !important;
     border-radius: 8px !important;
     padding: 1rem !important;
 }
 
+textarea.form-control {
+    background: rgba(255, 255, 255, 0.03) !important;
+}
+
+.form-control::placeholder {
+    color: rgba(255, 255, 255, 0.4) !important;
+}
+
 .form-control:focus {
+    background: rgba(255, 255, 255, 0.08) !important;
     border-color: var(--accent-orange) !important;
+    color: #fff !important;
     box-shadow: none !important;
+}
+
+hr {
+    border-color: rgba(255, 255, 255, 0.1) !important;
+    opacity: 1 !important;
+}
+
+.profile-pic-container {
+    border: 1px solid rgba(255, 255, 255, 0.1) !important;
+    background-color: rgba(255, 255, 255, 0.05) !important;
 }
 
 .btn-login {
@@ -214,7 +234,18 @@ h6 {
     background: #333;
     border-color: #333;
     transform: translateY(-2px);
-    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+    box-shadow: 0 5px 15px rgba(0, 0, 0, 0.4);
+}
+
+.btn-outline-secondary {
+    border-color: rgba(255, 255, 255, 0.3);
+    color: rgba(255, 255, 255, 0.7);
+}
+
+.btn-outline-secondary:hover {
+    background: rgba(255, 255, 255, 0.1);
+    border-color: #fff;
+    color: #fff;
 }
 
 /* Split Layout - Reference Match */
@@ -298,13 +329,13 @@ h6 {
     color: var(--accent-orange) !important;
 }
 
-/* Minimal Cards - White Theme */
+/* Minimal Cards - Dark Theme Alignment */
 .card {
-    border: 1px solid #f0f0f0 !important;
-    border-radius: 8px !important;
-    background-color: #fff !important;
-    color: #000 !important;
-    transition: transform 0.3s ease;
+    border: 1px solid rgba(255, 255, 255, 0.1) !important;
+    border-radius: 12px !important;
+    background-color: rgba(255, 255, 255, 0.03) !important;
+    color: #fff !important;
+    transition: transform 0.3s ease, border-color 0.3s;
     padding-top: 0;
     margin-bottom: 0;
     box-shadow: none;
@@ -312,7 +343,13 @@ h6 {
 
 .card:hover {
     transform: translateY(-5px);
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.05) !important;
+    border-color: var(--accent-orange) !important;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4) !important;
+}
+
+.card-header.bg-white {
+    background-color: transparent !important;
+    color: #fff !important;
 }
 
 /* Marquee Footer - Crazy Style Restored */

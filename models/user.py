@@ -34,3 +34,7 @@ class User:
     def get_user_by_id(user_id):
         # implementing if needed for session
         pass
+
+    @staticmethod
+    def get_all_students():
+        return list(users_collection.find({"role": "student"}))

@@ -71,6 +71,25 @@
     </div>
 </div>
 
+<!-- Lock Room Modal (Step 2 Entry) -->
+<div class="modal fade" id="lockRoomModal" data-bs-backdrop="static" data-bs-keyboard="false" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg">
+            <div class="modal-body text-center p-5">
+                <i class="bi bi-door-closed-fill text-primary display-1 mb-3"></i>
+                <h2 class="fw-bold mb-3">Lock Room</h2>
+                <p class="lead text-muted mb-4">
+                    Step 1 successful! You are now in the lockdown session. Click below to scan the teacher's
+                    confirmation QR code.
+                </p>
+                <button onclick="startStep2()" class="btn btn-primary btn-lg rounded-pill px-5 shadow-sm">
+                    <i class="bi bi-qr-code-scan me-2"></i> Click to Scan Confirmation
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
 <style>
     .text-shadow {
         text-shadow: 0 2px 4px rgba(0, 0, 0, 0.3);
@@ -85,24 +104,24 @@
     let isSecure = false;
     let hasViolation = false;
     let scanSuccessful = false;
+    let currentStep = 1;
+    let originalSessionId = null;
+    let step1Timeout;
 
     function startSecureMode() {
-        // 1. Request Fullscreen
         const elem = document.documentElement;
         if (elem.requestFullscreen) {
             elem.requestFullscreen().catch(err => {
-                alert(`Error attempting to enable full-screen mode: ${err.message} (${err.name})`);
+                alert(`Fullscreen failed: ${err.message}`);
             });
         }
 
-        // 2. Switch UI
         document.getElementById('introScreen').classList.add('d-none');
         document.getElementById('scannerScreen').classList.remove('d-none');
 
-        // 3. Init Scanner
         initScanner();
 
-        // 4. Arm Security Triggers
+        // Security triggers
         setTimeout(() => {
             isSecure = true;
             window.addEventListener('blur', triggerViolation);
@@ -112,75 +131,242 @@
             document.addEventListener('fullscreenchange', () => {
                 if (!document.fullscreenElement && !scanSuccessful) triggerViolation();
             });
-        }, 1000); // Small grace period
+
+            // Step 1 Timeout (1 minute)
+            step1Timeout = setTimeout(() => {
+                if (currentStep === 1) {
+                    triggerViolation("Step 1 Timeout - No QR Scanned within 1 minute");
+                }
+            }, 60000);
+        }, 1000);
     }
 
-    function triggerViolation() {
+    function triggerViolation(reason = "Exited Fullscreen/Switched Tab") {
         if (!isSecure || hasViolation || scanSuccessful) return;
 
         hasViolation = true;
         isSecure = false;
+        clearTimeout(step1Timeout);
 
-        // Stop Scanner
         if (html5QrcodeScanner) {
             html5QrcodeScanner.clear();
         }
 
-        // report violation
         fetch("{{ url_for('mark_violation') }}", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ reason: "Exited Fullscreen/Switched Tab" })
+            body: JSON.stringify({ reason: reason })
         });
 
-        // Show Modal
         const modal = new bootstrap.Modal(document.getElementById('violationModal'));
+        document.querySelector('#violationModal .lead').innerText = reason;
         modal.show();
     }
 
     function initScanner() {
+        const resultDiv = document.getElementById('result');
+
+        // Show loading state
+        resultDiv.innerHTML = `
+            <div class="alert alert-info py-2 mb-0">
+                <div class="spinner-border spinner-border-sm me-2"></div>
+                Initializing camera...
+            </div>`;
+
         function onScanSuccess(decodedText, decodedResult) {
             if (hasViolation) return;
-            scanSuccessful = true;
-            isSecure = false; // Disable triggers
 
-            html5QrcodeScanner.clear();
-            const resultDiv = document.getElementById('result');
-            resultDiv.innerHTML = `
-                <div class="alert alert-info border-0 shadow-sm d-flex align-items-center justify-content-center">
-                    <div class="spinner-border spinner-border-sm me-2" role="status"></div>
-                    Validating...
-                </div>`;
+            // Temporary stop to show progress
+            html5QrcodeScanner.pause(true).then(() => {
+                resultDiv.innerHTML = `<div class="alert alert-info py-2"><div class="spinner-border spinner-border-sm me-2"></div>Validating Step ${currentStep}...</div>`;
 
-            fetch("{{ url_for('mark_attendance') }}", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ session_id: decodedText })
-            })
-                .then(response => response.json())
-                .then(data => {
-                    if (data.success) {
-                        resultDiv.innerHTML = `
-                        <div class="alert alert-success border-0 shadow-sm">
-                            <i class="bi bi-check-circle-fill me-2"></i> ${data.message}
-                        </div>`;
+                fetch("{{ url_for('mark_attendance') }}", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        session_id: decodedText,
+                        original_session_id: originalSessionId,
+                        step: currentStep
+                    })
+                })
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.success) {
+                            if (data.step === 1) {
+                                currentStep = 2;
+                                originalSessionId = data.session_id;
+                                clearTimeout(step1Timeout);
+
+                                // Show "Lock Room" Pop-up
+                                const lockModal = new bootstrap.Modal(document.getElementById('lockRoomModal'));
+                                lockModal.show();
+
+                                resultDiv.innerHTML = `
+                            <div class="alert alert-warning py-2 mb-0 border-warning">
+                                <i class="bi bi-lock-fill me-2"></i> <strong>STEP 1 COMPLETE.</strong> Open Lock Room to continue.
+                            </div>`;
+                            } else {
+                                scanSuccessful = true;
+                                isSecure = false;
+                                resultDiv.innerHTML = `
+                            <div class="alert alert-success py-2 mb-0">
+                                <i class="bi bi-check-circle-fill me-2"></i> Attendance Verified!
+                            </div>`;
+                                setTimeout(() => {
+                                    if (html5QrcodeScanner) {
+                                        html5QrcodeScanner.stop().then(() => {
+                                            window.location.href = "{{ url_for('student_dashboard') }}";
+                                        }).catch(() => {
+                                            window.location.href = "{{ url_for('student_dashboard') }}";
+                                        });
+                                    } else {
+                                        window.location.href = "{{ url_for('student_dashboard') }}";
+                                    }
+                                }, 2000);
+                            }
+                        } else {
+                            resultDiv.innerHTML = `<div class="alert alert-danger py-2 mb-0">${data.message}</div>`;
+                            setTimeout(() => {
+                                html5QrcodeScanner.resume();
+                            }, 3000);
+                        }
+                    })
+                    .catch(error => {
+                        resultDiv.innerHTML = `<div class="alert alert-danger py-2 mb-0">Network error. Please try again.</div>`;
                         setTimeout(() => {
-                            window.location.href = "{{ url_for('student_dashboard') }}";
-                        }, 2000);
-                    } else {
-                        resultDiv.innerHTML = `
-                        <div class="alert alert-danger border-0 shadow-sm">
-                            <i class="bi bi-exclamation-triangle-fill me-2"></i> ${data.message}
-                        </div>`;
-                    }
-                });
+                            html5QrcodeScanner.resume();
+                        }, 3000);
+                    });
+            }).catch(err => {
+                console.error("Error pausing scanner:", err);
+            });
         }
 
-        html5QrcodeScanner = new Html5QrcodeScanner(
-            "reader",
-            { fps: 10, qrbox: { width: 250, height: 250 } },
-            false);
-        html5QrcodeScanner.render(onScanSuccess);
+        function showCameraError(error) {
+            let errorMessage = "Unable to access camera.";
+            let troubleshootingSteps = [];
+
+            if (typeof error === 'string') {
+                errorMessage = error;
+            } else if (error.name === 'NotAllowedError' || error.name === 'PermissionDeniedError') {
+                errorMessage = "Camera permission denied.";
+                troubleshootingSteps = [
+                    "Click the camera icon in your browser's address bar",
+                    "Select 'Allow' for camera access",
+                    "Refresh the page and try again"
+                ];
+            } else if (error.name === 'NotFoundError' || error.name === 'DevicesNotFoundError') {
+                errorMessage = "No camera found on this device.";
+                troubleshootingSteps = [
+                    "Make sure your device has a camera",
+                    "Check if another app is using the camera",
+                    "Try using a different device"
+                ];
+            } else if (error.name === 'NotReadableError' || error.name === 'TrackStartError') {
+                errorMessage = "Camera is already in use.";
+                troubleshootingSteps = [
+                    "Close other apps using the camera",
+                    "Refresh this page",
+                    "Restart your browser"
+                ];
+            } else if (error.name === 'NotSupportedError') {
+                errorMessage = "Camera not supported on this browser.";
+                troubleshootingSteps = [
+                    "Use HTTPS instead of HTTP",
+                    "Try Chrome, Firefox, or Safari",
+                    "Update your browser to the latest version"
+                ];
+            } else {
+                troubleshootingSteps = [
+                    "Make sure you're using HTTPS or localhost",
+                    "Grant camera permissions when prompted",
+                    "Try a different browser (Chrome recommended)",
+                    "Check if camera works in other apps"
+                ];
+            }
+
+            let troubleshootingHTML = '';
+            if (troubleshootingSteps.length > 0) {
+                troubleshootingHTML = '<ul class="text-start small mt-2 mb-0">';
+                troubleshootingSteps.forEach(step => {
+                    troubleshootingHTML += `<li>${step}</li>`;
+                });
+                troubleshootingHTML += '</ul>';
+            }
+
+            resultDiv.innerHTML = `
+                <div class="alert alert-danger mb-0">
+                    <i class="bi bi-camera-video-off-fill me-2"></i>
+                    <strong>${errorMessage}</strong>
+                    ${troubleshootingHTML}
+                </div>`;
+
+            // Also update the reader div
+            document.getElementById('reader').innerHTML = `
+                <div class="d-flex align-items-center justify-content-center" style="min-height: 350px; background: #f8f9fa;">
+                    <div class="text-center p-4">
+                        <i class="bi bi-exclamation-triangle-fill text-danger" style="font-size: 3rem;"></i>
+                        <p class="mt-3 text-muted">Camera initialization failed</p>
+                    </div>
+                </div>`;
+        }
+
+        // Use Html5Qrcode for better camera control
+        if (html5QrcodeScanner) {
+            html5QrcodeScanner.clear();
+        }
+        html5QrcodeScanner = new Html5Qrcode("reader");
+
+        // Get available cameras and start with the best one
+        Html5Qrcode.getCameras().then(cameras => {
+            if (cameras && cameras.length > 0) {
+                let cameraId = cameras[0].id;
+
+                for (let camera of cameras) {
+                    if (camera.label && (camera.label.toLowerCase().includes('back') || camera.label.toLowerCase().includes('environment'))) {
+                        cameraId = camera.id;
+                        break;
+                    }
+                }
+
+                html5QrcodeScanner.start(
+                    cameraId,
+                    {
+                        fps: 15,
+                        qrbox: { width: 250, height: 250 },
+                        aspectRatio: 1.0
+                    },
+                    onScanSuccess
+                ).then(() => {
+                    resultDiv.innerHTML = `
+                        <div class="alert alert-light border text-center mb-0">
+                            <i class="bi bi-qr-code me-2"></i> Keep window in focus!
+                        </div>`;
+                }).catch(err => {
+                    console.error("Camera start error:", err);
+                    showCameraError(err);
+                });
+            } else {
+                showCameraError("No cameras found on this device.");
+            }
+        }).catch(err => {
+            console.error("Camera enumeration error:", err);
+            showCameraError(err);
+        });
+    }
+
+    function startStep2() {
+        const lockModal = bootstrap.Modal.getInstance(document.getElementById('lockRoomModal'));
+        if (lockModal) lockModal.hide();
+
+        document.querySelector('#scannerScreen h2').innerText = "Step 2: Confirm";
+        const resultDiv = document.getElementById('result');
+        resultDiv.innerHTML = `
+            <div class="alert alert-warning py-2 mb-0">
+                <i class="bi bi-qr-code-scan me-2"></i> Scan the Teacher's Confirmation QR code.
+            </div>`;
+
+        html5QrcodeScanner.resume();
     }
 </script>
 {% endblock %}

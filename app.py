@@ -2,16 +2,25 @@ from flask import Flask, render_template, request, redirect, url_for, session, f
 from config import Config
 from database import init_db
 from models.user import User
-import os
+from models.attendance_session import AttendanceSession
+from models.attendance import Attendance
+from models.notification import Notification
 from werkzeug.utils import secure_filename
+import os
+import qrcode
+import io
+import base64
 
 app = Flask(__name__)
 app.config.from_object(Config)
 
-# Configure Upload Folder
-UPLOAD_FOLDER = 'static/uploads/profiles'
-app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
+# Configure Upload Folders
+UPLOAD_PROFILE_FOLDER = 'static/uploads/profiles'
+UPLOAD_ASSIGNMENT_FOLDER = 'static/uploads/assignments'
+app.config['UPLOAD_FOLDER'] = UPLOAD_PROFILE_FOLDER
+app.config['UPLOAD_ASSIGNMENT_FOLDER'] = UPLOAD_ASSIGNMENT_FOLDER
 os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
+os.makedirs(app.config['UPLOAD_ASSIGNMENT_FOLDER'], exist_ok=True)
 
 # Initialize DB connection check
 init_db()
@@ -51,7 +60,11 @@ def logout():
 def teacher_dashboard():
     if 'user' not in session or session['role'] != 'teacher':
         return redirect(url_for('login'))
-    return render_template('teacher_dashboard.html', name=session['name'])
+    
+    notifications = Notification.get_all_notifications()
+    # Filter notifications for this teacher if needed, or show all
+    # For now, showing all notifications to teachers as well
+    return render_template('teacher_dashboard.html', name=session['name'], notifications=notifications)
 
 @app.route('/student/dashboard')
 def student_dashboard():
@@ -59,83 +72,55 @@ def student_dashboard():
         return redirect(url_for('login'))
     return render_template('student_dashboard.html', name=session['name'])
 
-@app.route('/profile/edit')
-def edit_profile():
+@app.route('/profile', methods=['GET', 'POST'])
+def profile():
     if 'user' not in session:
         return redirect(url_for('login'))
     
-    user_data = User.find_by_username(session['user'])
-    if not user_data:
-        return redirect(url_for('logout'))
-        
-    return render_template('edit_profile.html', user=user_data)
-
-@app.route('/profile/update', methods=['POST'])
-def update_profile():
-    if 'user' not in session:
-        return redirect(url_for('login'))
-        
     username = session['user']
     user = User.find_by_username(username)
     
-    # 1. Basic Details
-    update_data = {
-        "name": request.form.get('name'),
-        "email": request.form.get('email'),
-        "phone": request.form.get('phone')
-    }
-    
-    if session['role'] == 'teacher':
-        update_data['department'] = request.form.get('department')
-    elif session['role'] == 'student':
-        update_data['roll_number'] = request.form.get('roll_number')
+    if request.method == 'POST':
+        update_data = {
+            "name": request.form.get('name'),
+            "email": request.form.get('email'),
+            "phone": request.form.get('phone')
+        }
+        
+        if session['role'] == 'teacher':
+            update_data['department'] = request.form.get('department')
+        elif session['role'] == 'student':
+            update_data['roll_number'] = request.form.get('roll_number')
 
-    # 2. Profile Picture
-    if 'profile_pic' in request.files:
-        file = request.files['profile_pic']
-        if file and file.filename != '':
-            filename = secure_filename(f"{username}_{file.filename}")
-            file.save(os.path.join(app.config['UPLOAD_FOLDER'], filename))
-            update_data['profile_pic'] = f"uploads/profiles/{filename}"
+        # Profile Picture
+        if 'profile_pic' in request.files:
+            file = request.files['profile_pic']
+            if file and file.filename != '':
+                filename = secure_filename(f"{username}_{file.filename}")
+                file.save(os.path.join(app.config['UPLOAD_FOLDER'], filename))
+                update_data['profile_pic'] = f"uploads/profiles/{filename}"
 
-    # 3. Password Change
-    old_password = request.form.get('old_password')
-    new_password = request.form.get('new_password')
-    confirm_password = request.form.get('confirm_password')
-    
-    if new_password:
-        if not old_password:
-            flash("Please enter current password to set a new one.")
-            return redirect(url_for('edit_profile'))
+        # Password Change
+        new_password = request.form.get('new_password')
+        if new_password:
+            old_password = request.form.get('old_password')
+            confirm_password = request.form.get('confirm_password')
             
-        if user['password'] != old_password:
-            flash("Incorrect current password.")
-            return redirect(url_for('edit_profile'))
-            
-        if new_password != confirm_password:
-            flash("New passwords do not match.")
-            return redirect(url_for('edit_profile'))
-            
-        update_data['password'] = new_password
+            if not old_password or user['password'] != old_password:
+                flash("Incorrect or missing current password.")
+                return redirect(url_for('profile'))
+            if new_password != confirm_password:
+                flash("New passwords do not match.")
+                return redirect(url_for('profile'))
+            update_data['password'] = new_password
 
-    # Update DB
-    User.update_user(username, update_data)
-    
-    # Update Session
-    session['name'] = update_data['name']
-    
-    flash("Profile updated successfully!")
-    
-    if session['role'] == 'teacher':
-        return redirect(url_for('teacher_dashboard'))
-    else:
-        return redirect(url_for('student_dashboard'))
+        User.update_user(username, update_data)
+        session['name'] = update_data['name']
+        flash("Profile updated successfully!")
+        return redirect(url_for('profile'))
+        
+    return render_template('profile.html', user=user)
 
-
-from models.attendance_session import AttendanceSession
-import qrcode
-import io
-import base64
 
 @app.route('/teacher/generate_qr', methods=['GET', 'POST'])
 def generate_qr():
@@ -143,20 +128,33 @@ def generate_qr():
         return redirect(url_for('login'))
         
     qr_image = None
-    duration = 2 # Default
-    
+    duration = 2
+    subject = None
+    sess_id = request.args.get('session_id')
+    is_confirm = request.args.get('confirm') == 'true'
+
     if request.method == 'POST':
         subject = request.form['subject']
         duration = int(request.form.get('duration', 2))
-        session_id = AttendanceSession.create_session(subject, session['user'], duration)
+        sess_id = AttendanceSession.create_session(subject, session['user'], duration)
+        return redirect(url_for('generate_qr', session_id=sess_id))
+
+    if sess_id:
+        sess = AttendanceSession.get_session(sess_id)
+        if not sess: return redirect(url_for('teacher_dashboard'))
         
-        # Generate QR
-        qr = qrcode.make(session_id)
+        qr_data = sess_id
+        if is_confirm:
+            qr_data = sess.get('confirmation_id') or AttendanceSession.generate_confirmation(sess_id)
+        
+        qr = qrcode.make(qr_data)
         buffered = io.BytesIO()
         qr.save(buffered, format="PNG")
         qr_image = base64.b64encode(buffered.getvalue()).decode("utf-8")
-        
-    return render_template('generate_qr.html', qr_image=qr_image, duration=duration)
+        subject = sess['subject']
+        duration = sess['duration']
+
+    return render_template('generate_qr.html', qr_image=qr_image, duration=duration, session_id=sess_id, is_confirm=is_confirm, subject=subject)
 
 @app.route('/mark_violation', methods=['POST'])
 def mark_violation():
@@ -170,8 +168,6 @@ def mark_violation():
     return jsonify({"success": True, "message": "Violation recorded"})
 
 
-from models.attendance import Attendance
-
 @app.route('/student/scan')
 def scan_qr():
     if 'user' not in session or session['role'] != 'student':
@@ -184,24 +180,29 @@ def mark_attendance():
         return jsonify({"success": False, "message": "Unauthorized"}), 401
         
     data = request.json
-    session_id = data.get('session_id')
+    decoded_text = data.get('session_id') # This is the QR content
     
-    if not session_id:
+    if not decoded_text:
         return jsonify({"success": False, "message": "Invalid QR Code"}), 400
-        
-    # Verify session validity
+
+    step = data.get('step', 1)
+    is_step2 = (step == 2)
+    
+    # We need the parent session ID regardless. 
+    session_id = data.get('original_session_id') if is_step2 else decoded_text
+    
     sess = AttendanceSession.get_session(session_id)
     if not sess:
-        return jsonify({"success": False, "message": "Invalid Session"}), 400
-        
-    valid, message = AttendanceSession.is_valid(session_id)
-    if not valid:
-        return jsonify({"success": False, "message": message}), 400
-        
-    # Mark attendance
-    success, message = Attendance.mark_attendance(session['user'], sess)
+        return jsonify({"success": False, "message": "Session not found"}), 400
+
+    if is_step2:
+        success, message = Attendance.mark_attendance(session['user'], sess, step=2, confirmation_code=decoded_text)
+    else:
+        valid, msg = AttendanceSession.is_valid(session_id)
+        if not valid: return jsonify({"success": False, "message": msg}), 400
+        success, message = Attendance.mark_attendance(session['user'], sess, step=1)
     
-    return jsonify({"success": success, "message": message})
+    return jsonify({"success": success, "message": message, "step": 2 if is_step2 else 1, "session_id": session_id})
 
 
 @app.route('/student/history')
@@ -212,7 +213,6 @@ def student_history():
     history = Attendance.get_student_history(session['user'])
     return render_template('student_history.html', history=history)
 
-    return render_template('student_history.html', history=history)
 
 @app.route('/teacher/today')
 def teacher_today():
@@ -223,11 +223,6 @@ def teacher_today():
     return render_template('teacher_today.html', attendance=attendance)
 
 
-    attendance = Attendance.get_todays_attendance()
-    return render_template('teacher_today.html', attendance=attendance)
-
-from models.notification import Notification
-
 @app.route('/teacher/notify', methods=['GET', 'POST'])
 def teacher_notify():
     if 'user' not in session or session['role'] != 'teacher':
@@ -236,11 +231,72 @@ def teacher_notify():
     if request.method == 'POST':
         title = request.form['title']
         message = request.form['message']
-        Notification.create_notification(title, message, session['user'])
-        flash("Notification posted successfully!")
+        n_type = request.form.get('type', 'announcement')
+        Notification.create_notification(title, message, session['user'], n_type)
+        flash(f"{n_type.capitalize()} posted successfully!")
         return redirect(url_for('teacher_dashboard'))
         
     return render_template('teacher_notify.html')
+
+@app.route('/student/register_assignment/<string:notification_id>')
+def register_assignment(notification_id):
+    if 'user' not in session or session['role'] != 'student':
+        return redirect(url_for('login'))
+        
+    Notification.register_student(notification_id, session['user'])
+    flash("Successfully registered for the assignment!")
+    return redirect(url_for('student_notifications'))
+
+@app.route('/student/submit_assignment/<string:notification_id>', methods=['POST'])
+def submit_assignment(notification_id):
+    if 'user' not in session or session['role'] != 'student':
+        return redirect(url_for('login'))
+        
+    if 'assignment_file' not in request.files:
+        flash("No file selected")
+        return redirect(url_for('student_notifications'))
+        
+    file = request.files['assignment_file']
+    if file and file.filename != '':
+        filename = secure_filename(f"{session['user']}_{notification_id}_{file.filename}")
+        file_path = os.path.join(app.config['UPLOAD_ASSIGNMENT_FOLDER'], filename)
+        file.save(file_path)
+        
+        # Save relative path for display
+        relative_path = f"uploads/assignments/{filename}"
+        Notification.submit_assignment(notification_id, session['user'], relative_path)
+        flash("Assignment submitted successfully!")
+    
+    return redirect(url_for('student_notifications'))
+
+@app.route('/teacher/assignment_status/<string:notification_id>')
+def assignment_status(notification_id):
+    if 'user' not in session or session['role'] != 'teacher':
+        return redirect(url_for('login'))
+        
+    notification = Notification.get_notification_by_id(notification_id)
+    if not notification:
+        flash("Notification not found")
+        return redirect(url_for('teacher_dashboard'))
+        
+    students = User.get_all_students()
+    
+    # Process students to include registration and submission data
+    student_status = []
+    for student in students:
+        reg_status = student['username'] in notification.get('registrations', [])
+        submission = next((s for s in notification.get('submissions', []) if s['student_id'] == student['username']), None)
+        
+        student_status.append({
+            "name": student['name'],
+            "username": student['username'],
+            "registered": reg_status,
+            "submitted": submission is not None,
+            "file_path": submission['file_path'] if submission else None,
+            "date_submitted": submission['date_submitted'] if submission else None
+        })
+        
+    return render_template('assignment_status.html', notification=notification, student_status=student_status)
 
 @app.route('/student/notifications')
 def student_notifications():
@@ -251,32 +307,7 @@ def student_notifications():
     notifications = Notification.get_all_notifications()
     return render_template('student_notifications.html', notifications=notifications)
 
-@app.route('/profile', methods=['GET', 'POST'])
-def profile():
-    if 'user' not in session:
-        return redirect(url_for('login'))
-        
-    user = User.find_by_username(session['user'])
-    
-    if request.method == 'POST':
-        name = request.form['name']
-        email = request.form['email']
-        password = request.form['password']
-        
-        update_data = {
-            "name": name,
-            "email": email,
-            "password": password # In production, hash this!
-        }
-        
-        User.update_user(session['user'], update_data)
-        session['name'] = name # Update session
-        flash("Profile updated successfully!")
-        return redirect(url_for('profile'))
-        
-    return render_template('profile.html', user=user)
 
-    return render_template('profile.html', user=user)
 
 @app.route('/teacher/analytics')
 def teacher_analytics():
@@ -294,13 +325,13 @@ def teacher_analytics():
                          subjects=subjects, 
                          subject_counts=subject_counts)
 
-@app.route('/teacher/delete_attendance/<string:record_id>')
-def delete_attendance(record_id):
+@app.route('/teacher/update_status/<string:record_id>/<string:status>')
+def update_status(record_id, status):
     if 'user' not in session or session['role'] != 'teacher':
         return redirect(url_for('login'))
         
-    Attendance.delete_record(record_id)
-    flash("Attendance record deleted (Proxy removed).")
+    Attendance.update_status(record_id, status)
+    flash(f"Attendance status updated to {status}.")
     return redirect(url_for('teacher_today'))
 
 @app.route('/student/analytics')
@@ -315,4 +346,5 @@ def student_analytics():
     return render_template('student_analytics.html', subjects=subjects, counts=counts)
 
 if __name__ == '__main__':
-    app.run(debug=True)
+    port = int(os.environ.get("PORT", 5000))
+    app.run(host='0.0.0.0', port=port, debug=True)

@@ -20,6 +20,7 @@
                 <thead class="bg-light">
                     <tr>
                         <th class="ps-4 text-small-caps py-3 border-0">Student</th>
+                        <th class="text-small-caps py-3 border-0">Subject</th>
                         <th class="text-small-caps py-3 border-0">Time</th>
                         <th class="text-small-caps py-3 border-0">Status</th>
                         <th class="text-end pe-4 text-small-caps py-3 border-0">Action</th>
@@ -40,12 +41,16 @@
                         </td>
                         <td class="text-dark fw-medium">{{ record.subject }}</td>
                         <td class="text-muted">
-                            <i class="bi bi-clock me-1"></i> {{ record.scan_time }}
+                            <i class="bi bi-clock me-1"></i> {{ record.timestamp }}
                         </td>
                         <td>
-                            {% if 'Flagged' in record.status %}
+                            {% if 'Flagged' in record.status or 'Absent' in record.status %}
                             <span class="badge bg-danger bg-opacity-10 text-danger rounded-pill px-3 py-2">
                                 <i class="bi bi-exclamation-octagon me-1"></i> {{ record.status }}
+                            </span>
+                            {% elif 'Scanning' in record.status or 'Locked' in record.status %}
+                            <span class="badge bg-warning bg-opacity-10 text-warning rounded-pill px-3 py-2">
+                                <i class="bi bi-lock-fill me-1"></i> {{ record.status }}
                             </span>
                             {% else %}
                             <span class="badge bg-success bg-opacity-10 text-success rounded-pill px-3 py-2">
@@ -53,12 +58,28 @@
                             </span>
                             {% endif %}
                         </td>
-                        <td>
-                            <a href="{{ url_for('delete_attendance', record_id=record._id) }}"
-                                class="btn btn-outline-danger btn-sm"
-                                onclick="return confirm('Are you sure you want to remove this record? This is usually for Proxy removal.')">
-                                <i class="bi bi-trash"></i>
-                            </a>
+                        <td class="text-end pe-4">
+                            <div class="dropdown">
+                                <button class="btn btn-outline-secondary btn-sm dropdown-toggle" type="button"
+                                    data-bs-toggle="dropdown">
+                                    Manage
+                                </button>
+                                <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+                                    <li><a class="dropdown-item text-success"
+                                            href="{{ url_for('update_status', record_id=record._id|string, status='Present') }}"><i
+                                                class="bi bi-check2 me-2"></i>Mark Present</a></li>
+                                    <li><a class="dropdown-item text-warning"
+                                            href="{{ url_for('update_status', record_id=record._id|string, status='Absent (Flagged)') }}"><i
+                                                class="bi bi-flag me-2"></i>Flag Absent</a></li>
+                                    <li>
+                                        <hr class="dropdown-divider">
+                                    </li>
+                                    <li><a class="dropdown-item text-danger"
+                                            href="{{ url_for('update_status', record_id=record._id|string, status='Removed') }}"
+                                            onclick="return confirm('Remove this record?')"><i
+                                                class="bi bi-trash me-2"></i>Delete</a></li>
+                                </ul>
+                            </div>
                         </td>
                     </tr>
                     {% endfor %}

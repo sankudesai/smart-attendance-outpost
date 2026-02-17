@@ -30,11 +30,17 @@
                     <tr>
                         <td class="ps-4 fw-medium">{{ record.date }}</td>
                         <td class="text-primary fw-medium">{{ record.subject }}</td>
-                        <td class="text-muted">{{ record.scan_time }}</td>
+                        <td class="text-muted">{{ record.timestamp }}</td>
                         <td>
+                            {% if 'Present' in record.status %}
                             <span class="badge bg-success bg-opacity-10 text-success rounded-pill px-3 py-2">
                                 <i class="bi bi-check-circle-fill me-1"></i> {{ record.status }}
                             </span>
+                            {% else %}
+                            <span class="badge bg-danger bg-opacity-10 text-danger rounded-pill px-3 py-2">
+                                <i class="bi bi-exclamation-triangle-fill me-1"></i> {{ record.status }}
+                            </span>
+                            {% endif %}
                         </td>
                     </tr>
                     {% endfor %}

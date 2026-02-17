@@ -13,10 +13,20 @@ class AttendanceSession:
             "teacher_username": teacher_username,
             "created_at": datetime.now(),
             "duration": int(duration), # Store duration in minutes
-            "is_active": True
+            "is_active": True,
+            "confirmation_id": None # Added for two-step verification
         }
         sessions_collection.insert_one(session_data)
         return session_data["session_id"]
+
+    @staticmethod
+    def generate_confirmation(session_id):
+        new_conf = str(uuid.uuid4())[:8] # Short code for confirm
+        sessions_collection.update_one(
+            {"session_id": session_id},
+            {"$set": {"confirmation_id": new_conf}}
+        )
+        return new_conf
 
     @staticmethod
     def get_session(session_id):

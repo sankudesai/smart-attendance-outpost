@@ -19,6 +19,53 @@
                     <small class="text-muted">{{ note.date_posted }}</small>
                 </div>
                 <p class="card-text mt-2">{{ note.message }}</p>
+
+                {% if note.type == 'assignment' %}
+                <div class="mt-3 p-3 bg-light rounded">
+                    <h6 class="fw-bold"><i class="bi bi-journal-check me-2"></i>Assignment Actions</h6>
+
+                    {% set student_id = session['user'] %}
+                    {% if student_id not in note.registrations %}
+                    <a href="{{ url_for('register_assignment', notification_id=note._id) }}"
+                        class="btn btn-primary btn-sm">
+                        Register for Assignment
+                    </a>
+                    {% else %}
+                    <div class="d-flex flex-column gap-2">
+                        <span class="badge bg-success align-self-start">Registered</span>
+
+                        {% set submission = none %}
+                        {% for s in note.submissions %}
+                        {% if s.student_id == student_id %}
+                        {% set submission = s %}
+                        {% endif %}
+                        {% endfor %}
+
+                        {% if submission %}
+                        <div class="alert alert-info py-2 mb-0">
+                            <small>Submitted on: {{ submission.date_submitted }}</small>
+                            <br>
+                            <small><i class="bi bi-file-earmark-check"></i> File: {{ submission.file_path.split('/')[-1]
+                                }}</small>
+                        </div>
+                        {% endif %}
+
+                        <form action="{{ url_for('submit_assignment', notification_id=note._id) }}" method="POST"
+                            enctype="multipart/form-data" class="mt-2">
+                            <div class="mb-2">
+                                <label class="form-label small fw-bold">{% if submission %}Resubmit{% else %}Upload{%
+                                    endif %} Assignment File</label>
+                                <input type="file" name="assignment_file" class="form-control form-control-sm" required>
+                            </div>
+                            <button type="submit" class="btn btn-outline-primary btn-sm">
+                                {% if submission %}Update Submission{% else %}Submit Assignment{% endif %}
+                            </button>
+                        </form>
+                    </div>
+                    {% endif %}
+                </div>
+                {% endif %}
+
                 <div class="text-end">
                     <small class="text-muted fst-italic">- Posted by {{ note.teacher_id }}</small>
                 </div>

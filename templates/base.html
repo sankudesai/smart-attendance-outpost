@@ -23,11 +23,15 @@
     <header class="outpost-header">
 
 
-        <div class="ms-auto d-flex align-items-center gap-3">
+        <div class="ms-auto d-flex align-items-center gap-4">
             {% if session.get('user') %}
+            <a href="{{ url_for('teacher_dashboard' if session['role'] == 'teacher' else 'student_dashboard') }}"
+                class="menu-link small text-uppercase fw-bold tracking-widest text-decoration-none text-white">Dashboard</a>
+            <a href="{{ url_for('profile') }}"
+                class="menu-link small text-uppercase fw-bold tracking-widest text-decoration-none text-white">Profile</a>
             <a href="{{ url_for('logout') }}" class="btn btn-sm btn-outline-light rounded-pill px-3">Logout</a>
             {% else %}
-            <a href="{{ url_for('login') }}" class="menu-link" style="font-size: 0.9rem;">Login</a>
+            <a href="{{ url_for('login') }}" class="btn btn-sm btn-light rounded-pill px-4">Login</a>
             {% endif %}
         </div>
     </header>

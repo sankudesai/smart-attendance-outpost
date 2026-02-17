@@ -1,15 +1,12 @@
-# Python
 __pycache__/
 *.py[cod]
 *$py.class
-venv/
-env/
 .env
-
-# Database
-instance/
-*.sqlite3
-
-# OS
+.venv
+env/
+venv/
+static/uploads/profiles/*
+static/uploads/assignments/*
+!static/uploads/profiles/.gitkeep
+!static/uploads/assignments/.gitkeep
 .DS_Store
-Thumbs.db

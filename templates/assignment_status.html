@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-12">
+        <h2 class="fw-bold">Assignment Status: {{ notification.title }}</h2>
+        <p class="text-muted">{{ notification.message }}</p>
+        <a href="{{ url_for('teacher_dashboard') }}" class="btn btn-outline-secondary btn-sm">Back to Dashboard</a>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-12">
+        <div class="card shadow-sm border-0">
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead class="bg-light">
+                            <tr>
+                                <th class="ps-4">Student Name</th>
+                                <th>Username</th>
+                                <th>Registration</th>
+                                <th>Submission Status</th>
+                                <th>File / Date</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for student in student_status %}
+                            <tr>
+                                <td class="ps-4 fw-bold">{{ student.name }}</td>
+                                <td>{{ student.username }}</td>
+                                <td>
+                                    {% if student.registered %}
+                                    <span class="badge bg-success">Registered</span>
+                                    {% else %}
+                                    <span class="badge bg-secondary">Not Registered</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if student.submitted %}
+                                    <span class="badge bg-primary">Submitted</span>
+                                    {% else %}
+                                    <span class="badge bg-warning text-dark">Pending</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    {% if student.submitted %}
+                                    <a href="{{ url_for('static', filename=student.file_path) }}" target="_blank"
+                                        class="btn btn-sm btn-outline-primary">
+                                        <i class="bi bi-download"></i> View File
+                                    </a>
+                                    <br>
+                                    <small class="text-muted">{{ student.date_submitted }}</small>
+                                    {% else %}
+                                    -
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
